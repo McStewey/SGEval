@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive Spiritual Gifts Survey with automatic scoring and a visual gifts profile.">
+  <title>Spiritual Gifts Survey</title>
+  <style>
+    :root {
+      --ink: #243129;
+      --muted: #657168;
+      --paper: #fffdf8;
+      --wash: #f2f5ed;
+      --line: #d7ded2;
+      --green: #315c45;
+      --green-dark: #244634;
+      --gold: #c6913c;
+      --gold-soft: #f5e8c9;
+      --danger: #a33b31;
+      --shadow: 0 14px 40px rgba(39, 55, 44, .10);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 5%, rgba(198,145,60,.12), transparent 25rem),
+        linear-gradient(180deg, #f7f3e8 0, var(--wash) 30rem, #edf1e9 100%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .wrap { width: min(1100px, calc(100% - 32px)); margin: 0 auto; }
+
+    .hero { padding: 64px 0 32px; }
+    .eyebrow {
+      color: var(--green);
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; line-height: 1.12; }
+    h1 { max-width: 760px; margin: 12px 0 16px; font-size: clamp(2.6rem, 7vw, 5.5rem); font-weight: 500; }
+    .lede { max-width: 700px; margin: 0; color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.25rem); }
+
+    .panel {
+      margin: 24px 0;
+      padding: clamp(22px, 4vw, 38px);
+      border: 1px solid rgba(49,92,69,.14);
+      border-radius: var(--radius);
+      background: rgba(255,253,248,.94);
+      box-shadow: var(--shadow);
+    }
+    .panel h2 { margin: 0 0 12px; font-size: clamp(1.65rem, 3vw, 2.35rem); font-weight: 500; }
+    .directions ul { margin: 14px 0 0; padding-left: 1.25rem; }
+    .directions li + li { margin-top: 6px; }
+    .scale-key { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 24px; }
+    .scale-key div { padding: 13px; border-radius: 12px; background: var(--wash); font-size: .84rem; }
+    .scale-key strong { display: block; color: var(--green); font-size: 1.1rem; }
+
+    .progress-shell {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 11px 0;
+      border-bottom: 1px solid rgba(49,92,69,.12);
+      background: rgba(247,243,232,.92);
+      backdrop-filter: blur(12px);
+    }
+    .progress-row { display: flex; align-items: center; gap: 14px; }
+    .progress-track { flex: 1; height: 10px; overflow: hidden; border-radius: 99px; background: #dfe5dc; }
+    .progress-bar { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--green), #5e866e); transition: width .2s ease; }
+    .progress-text { min-width: 115px; color: var(--green); font-size: .88rem; font-weight: 750; text-align: right; }
+
+    #survey { padding-bottom: 30px; }
+    .question-group { margin: 28px 0; }
+    .group-title { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 12px; }
+    .group-title h2 { margin: 0; font-size: 1.55rem; font-weight: 500; }
+    .group-title span { color: var(--muted); font-size: .88rem; }
+    .question {
+      margin-bottom: 12px;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: var(--paper);
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .question:focus-within { border-color: #7c9a85; box-shadow: 0 0 0 3px rgba(49,92,69,.09); }
+    .question.missing { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(163,59,49,.09); }
+    .question legend { width: 100%; padding: 0; font-weight: 680; }
+    .qnum { display: inline-grid; width: 30px; height: 30px; margin-right: 9px; place-items: center; border-radius: 50%; background: var(--gold-soft); color: #704e18; font-size: .82rem; }
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(5, 42px);
+      gap: 7px;
+      width: max-content;
+      margin: 14px 0 0 39px;
+    }
+    .choice { position: relative; }
+    .choice input { position: absolute; opacity: 0; pointer-events: none; }
+    .choice label {
+      display: flex;
+      width: 42px;
+      min-height: 38px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: var(--muted);
+      background: #fff;
+      font-weight: 800;
+      transition: .15s ease;
+    }
+    .choice input:focus-visible + label { outline: 3px solid rgba(49,92,69,.25); outline-offset: 2px; }
+    .choice input:checked + label { border-color: var(--green); color: white; background: var(--green); transform: translateY(-1px); }
+    .choice label:hover { border-color: var(--green); color: var(--green); }
+    .choice input:checked + label:hover { color: white; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; padding: 18px 0 44px; }
+    .btn { min-height: 50px; padding: 0 22px; border: 0; border-radius: 12px; font-weight: 800; }
+    .btn-primary { color: white; background: var(--green); box-shadow: 0 7px 18px rgba(49,92,69,.22); }
+    .btn-primary:hover { background: var(--green-dark); }
+    .btn-secondary { border: 1px solid var(--line); color: var(--ink); background: var(--paper); }
+    .btn-secondary:hover { border-color: var(--green); }
+    .error-note { display: none; width: 100%; margin: 0; color: var(--danger); text-align: center; font-weight: 700; }
+    .error-note.visible { display: block; }
+
+    #results[hidden] { display: none; }
+    #results { scroll-margin-top: 72px; padding-bottom: 72px; }
+    .results-intro { text-align: center; }
+    .results-intro p { max-width: 720px; margin: 0 auto; color: var(--muted); }
+    .top-gifts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 26px; }
+    .gift-card { padding: 20px; border-radius: 14px; color: white; background: var(--green); text-align: left; }
+    .gift-card:nth-child(2) { background: #49735b; }
+    .gift-card:nth-child(3) { background: #63836d; }
+    .gift-rank { opacity: .76; font-size: .76rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .gift-name { margin: 6px 0 2px; font-family: Georgia, serif; font-size: 1.5rem; }
+    .gift-score { font-size: .9rem; }
+    .profile { margin-top: 30px; }
+    .profile-head { display: grid; grid-template-columns: 150px 1fr 42px; gap: 12px; margin-bottom: 8px; color: var(--muted); font-size: .75rem; }
+    .ticks { display: flex; justify-content: space-between; }
+    .bar-row { display: grid; grid-template-columns: 150px 1fr 42px; gap: 12px; align-items: center; margin: 10px 0; }
+    .bar-label { font-size: .9rem; font-weight: 700; }
+    .bar-track { height: 22px; overflow: hidden; border-radius: 6px; background: repeating-linear-gradient(90deg, #e4e8e1 0, #e4e8e1 calc(20% - 1px), #ccd5cb calc(20% - 1px), #ccd5cb 20%); }
+    .bar { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), #d9ae64); transition: width .7s ease; }
+    .bar-score { color: var(--green); font-weight: 850; text-align: right; }
+
+    .reflection { margin-top: 24px; }
+    .reflection label { display: block; margin: 18px 0 7px; font-weight: 750; }
+    .reflection textarea { width: 100%; min-height: 90px; padding: 13px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; }
+    .note { padding: 18px; border-left: 4px solid var(--gold); border-radius: 10px; background: var(--gold-soft); }
+    footer { padding: 30px 0 44px; color: var(--muted); font-size: .8rem; text-align: center; }
+
+    @media (max-width: 760px) {
+      .hero { padding-top: 40px; }
+      .scale-key { grid-template-columns: 1fr; }
+      .scale-key div { display: flex; gap: 10px; align-items: baseline; }
+      .scale-key strong { min-width: 20px; }
+      .top-gifts { grid-template-columns: 1fr; }
+      .profile-head, .bar-row { grid-template-columns: 100px 1fr 32px; gap: 8px; }
+      .bar-label { font-size: .78rem; overflow-wrap: anywhere; }
+      .question { padding: 17px 14px; }
+      .choices { margin-left: 39px; }
+    }
+
+    @media print {
+      body { background: white; }
+      .hero, .directions, .progress-shell, #survey, .actions, footer, .no-print { display: none !important; }
+      #results { display: block !important; padding: 0; }
+      .panel { box-shadow: none; border-color: #bbb; break-inside: avoid; }
+      .bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .top-gifts { grid-template-columns: repeat(3, 1fr); }
+      .gift-card { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero wrap">
+    <div class="eyebrow">Discover how you may be gifted to serve</div>
+    <h1>Spiritual Gifts Survey</h1>
+    <p class="lede">Respond honestly to all 80 statements. Your answers are scored automatically and remain only in this browser.</p>
+  </header>
+
+  <section class="wrap panel directions" aria-labelledby="directions-title">
+    <h2 id="directions-title">Before you begin</h2>
+    <p>This is not a test, so there are no wrong answers. Choose the response that best characterizes you. Your immediate response is usually best.</p>
+    <ul>
+      <li>Give one answer for every statement.</li>
+      <li>Do not spend too much time on any one item.</li>
+      <li>Work at your own pace and answer for yourself.</li>
+    </ul>
+    <div class="scale-key" aria-label="Response scale">
+      <div><strong>5</strong> Highly characteristic / definitely true</div>
+      <div><strong>4</strong> Describes me most of the time</div>
+      <div><strong>3</strong> Frequently true / about half the time</div>
+      <div><strong>2</strong> Occasionally true / about a quarter of the time</div>
+      <div><strong>1</strong> Not characteristic / definitely untrue</div>
+    </div>
+  </section>
+
+  <div class="progress-shell" aria-live="polite">
+    <div class="wrap progress-row">
+      <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="progress-text" id="progressText">0 of 80 answered</div>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <form id="survey" novalidate></form>
+    <div class="actions">
+      <p class="error-note" id="errorNote" role="alert">Please answer every highlighted statement before viewing your results.</p>
+      <button class="btn btn-primary" type="button" id="calculateBtn">Calculate my results</button>
+      <button class="btn btn-secondary" type="button" id="resetBtn">Clear all answers</button>
+    </div>
+
+    <section id="results" hidden aria-labelledby="results-title">
+      <div class="panel results-intro">
+        <div class="eyebrow">Your completed profile</div>
+        <h2 id="results-title">Your spiritual gifts results</h2>
+        <p>Longer bars indicate the areas in which you appear strongest. Short bars indicate areas that may be less characteristic of you right now.</p>
+        <div class="top-gifts" id="topGifts"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Your gifts profile</h2>
+        <div class="profile" id="profile" aria-label="Spiritual gifts scores out of 25"></div>
+        <div class="actions no-print" style="padding-bottom:0">
+          <button class="btn btn-primary" type="button" id="printBtn">Print or save results</button>
+          <button class="btn btn-secondary" type="button" id="editBtn">Review my answers</button>
+        </div>
+      </div>
+
+      <div class="panel reflection">
+        <h2>Thoughtful reflection</h2>
+        <p class="note">Ask God to help you understand how you have been gifted for service and how you can begin using those gifts in ministry to others.</p>
+        <label for="discoveries">The gifts I have begun to discover in my life are:</label>
+        <textarea id="discoveries" placeholder="1.&#10;2.&#10;3."></textarea>
+        <label for="service">After prayer and worship, I am beginning to sense that God wants me to use my spiritual gifts to serve Christ’s body by:</label>
+        <textarea id="service"></textarea>
+        <p>If you are not sure yet how God wants you to use your gifts, remain committed to prayer and worship while seeking wisdom and opportunities to use the gifts you have received.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">Adapted as an interactive format from the supplied Spiritual Gifts Survey. Original survey © 2003 Lifeway Christian Resources, revised 2022.</footer>
+
+  <script>
+    const questions = [
+      "I have the ability to organize ideas, resources, time, and people effectively.",
+      "I am willing to study and prepare for the task of teaching.",
+      "I am able to relate the truths of God to specific situations.",
+      "I have a God-given ability to help others grow in their faith.",
+      "I possess a special ability to communicate the truth of salvation.",
+      "I have the ability to make critical decisions when necessary.",
+      "I am sensitive to the hurts of people.",
+      "I experience joy in meeting needs through sharing possessions.",
+      "I enjoy studying.",
+      "I have delivered God’s message of warning and judgment.",
+      "I am able to sense the true motivation of persons and movements.",
+      "I have a special ability to trust God in difficult situations.",
+      "I have a strong desire to contribute to the establishment of new churches.",
+      "I take action to meet physical and practical needs rather than merely talking about or planning how to help.",
+      "I enjoy entertaining guests in my home.",
+      "I can adapt my guidance to fit the maturity of those working with me.",
+      "I can delegate and assign meaningful work.",
+      "I have an ability and desire to teach.",
+      "I am usually able to analyze a situation correctly.",
+      "I have a natural tendency to encourage others.",
+      "I am willing to take the initiative in helping other Christians grow in their faith.",
+      "I have an acute awareness of other people’s emotions, such as loneliness, pain, fear, and anger.",
+      "I am a cheerful giver.",
+      "I spend time digging into facts.",
+      "I feel that I have a message from God to deliver to others.",
+      "I can recognize when a person is genuine/honest.",
+      "I am a person of vision (a clear mental portrait of a preferable future given by God). I am able to communicate vision so that others commit to making it a reality.",
+      "I am willing to yield to God’s will rather than question and waver.",
+      "I would like to be more active in getting the gospel to people in other countries.",
+      "It makes me happy to do things for people in need.",
+      "I am successful in getting a group to do its work joyfully.",
+      "I am able to make strangers feel at ease.",
+      "I have the ability to teach to a variety of different learning styles.",
+      "I can identify those who need encouragement.",
+      "I have trained Christians to be more obedient disciples of Christ.",
+      "I am willing to do whatever it takes to see others come to Christ.",
+      "I am drawn to people who are hurting.",
+      "I am a generous giver.",
+      "I am able to discover new truths in Scripture.",
+      "I have spiritual insights from Scripture concerning issues and people that compel me to speak out.",
+      "I can sense when a person is acting in accordance with God’s will.",
+      "I can trust in God even when things look dark.",
+      "I can determine where God wants a group to go and help it get there.",
+      "I have a strong desire to take the gospel to places where it has never been heard.",
+      "I enjoy reaching out to new people in my church and community.",
+      "I am sensitive to the needs of people.",
+      "I have been able to make effective and efficient plans for accomplishing the goals of a group.",
+      "I often am consulted when fellow Christians are struggling to make difficult decisions.",
+      "I think about how I can comfort and encourage others in my congregation.",
+      "I am able to give spiritual direction to others.",
+      "I am able to present the gospel to lost persons in such a way that they accept the Lord and His salvation.",
+      "I possess an unusual capacity to understand the feelings of those in distress.",
+      "I have a strong sense of stewardship based on the recognition that God owns all things.",
+      "I have delivered to other persons messages that have come directly from God.",
+      "I can sense when a person is acting under God’s leadership.",
+      "I try to be in God’s will continually and be available for His use.",
+      "I feel that I should take the gospel to people who have different beliefs from me.",
+      "I have an acute awareness of the physical needs of others.",
+      "I am skilled in setting forth positive and precise steps of action.",
+      "I like to meet visitors at church and make them feel welcome.",
+      "I explain Scripture in such a way that others understand it.",
+      "I can usually see spiritual solutions to problems.",
+      "I welcome opportunities to help people who need comfort, consolation, encouragement, and counseling.",
+      "I feel at ease in sharing Christ with nonbelievers.",
+      "I can influence others to perform to their highest God-given potential.",
+      "I recognize the signs of stress and distress in others.",
+      "I desire to give generously and unpretentiously to worthwhile projects and ministries.",
+      "I can organize facts into meaningful relationships.",
+      "God gives me messages to deliver to His people.",
+      "I am able to sense whether people are being honest when they tell of their religious experiences.",
+      "I enjoy presenting the gospel to persons of other cultures and backgrounds.",
+      "I enjoy doing little things that help people.",
+      "I can give a clear, uncomplicated presentation of the gospel.",
+      "I have been able to apply biblical truth to the specific needs of my church.",
+      "God has used me to encourage others to live Christlike lives.",
+      "I have sensed the need to help other people become more effective in their ministries.",
+      "I like to talk about Jesus to those who do not know Him.",
+      "I have the ability to make strangers feel comfortable in my home.",
+      "I have a wide range of study resources and know how to secure information.",
+      "I feel assured that a situation will change for the glory of God even when the situation seems impossible."
+    ];
+
+    const giftMap = [
+      ["Leadership", [6, 16, 27, 43, 65]],
+      ["Administration", [1, 17, 31, 47, 59]],
+      ["Teaching", [2, 18, 33, 61, 73]],
+      ["Knowledge", [9, 24, 39, 68, 79]],
+      ["Wisdom", [3, 19, 48, 62, 74]],
+      ["Prophecy", [10, 25, 40, 54, 69]],
+      ["Discernment", [11, 26, 41, 55, 70]],
+      ["Exhortation", [20, 34, 49, 63, 75]],
+      ["Shepherding", [4, 21, 35, 50, 76]],
+      ["Faith", [12, 28, 42, 56, 80]],
+      ["Evangelism", [5, 36, 51, 64, 77]],
+      ["Apostleship", [13, 29, 44, 57, 71]],
+      ["Service/Helps", [14, 30, 46, 58, 72]],
+      ["Mercy", [7, 22, 37, 52, 66]],
+      ["Giving", [8, 23, 38, 53, 67]],
+      ["Hospitality", [15, 32, 45, 60, 78]]
+    ];
+
+    const form = document.getElementById("survey");
+    const progressBar = document.getElementById("progressBar");
+    const progressText = document.getElementById("progressText");
+    const errorNote = document.getElementById("errorNote");
+    const storageKey = "spiritual-gifts-survey-v1";
+
+    function renderQuestions() {
+      for (let start = 0; start < questions.length; start += 10) {
+        const section = document.createElement("section");
+        section.className = "question-group";
+        section.innerHTML = `<div class="group-title"><h2>Statements ${start + 1}–${Math.min(start + 10, questions.length)}</h2><span>Choose 1–5</span></div>`;
+        questions.slice(start, start + 10).forEach((text, offset) => {
+          const number = start + offset + 1;
+          const fieldset = document.createElement("fieldset");
+          fieldset.className = "question";
+          fieldset.dataset.question = number;
+          fieldset.innerHTML = `<legend><span class="qnum">${number}</span>${text}</legend><div class="choices">${[1,2,3,4,5].map(value => `<span class="choice"><input type="radio" id="q${number}-${value}" name="q${number}" value="${value}"><label for="q${number}-${value}" title="${value}">${value}</label></span>`).join("")}</div>`;
+          section.appendChild(fieldset);
+        });
+        form.appendChild(section);
+      }
+    }
+
+    function getAnswers() {
+      return questions.map((_, i) => {
+        const selected = form.querySelector(`input[name="q${i + 1}"]:checked`);
+        return selected ? Number(selected.value) : null;
+      });
+    }
+
+    function saveState() {
+      const state = {
+        answers: getAnswers(),
+        discoveries: document.getElementById("discoveries").value,
+        service: document.getElementById("service").value
+      };
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    }
+
+    function restoreState() {
+      try {
+        const state = JSON.parse(localStorage.getItem(storageKey));
+        if (!state) return;
+        (state.answers || []).forEach((answer, i) => {
+          if (answer) form.querySelector(`input[name="q${i + 1}"][value="${answer}"]`)?.click();
+        });
+        document.getElementById("discoveries").value = state.discoveries || "";
+        document.getElementById("service").value = state.service || "";
+      } catch (_) { localStorage.removeItem(storageKey); }
+    }
+
+    function updateProgress() {
+      const count = getAnswers().filter(Boolean).length;
+      progressBar.style.width = `${count / questions.length * 100}%`;
+      progressText.textContent = `${count} of ${questions.length} answered`;
+      return count;
+    }
+
+    function calculate() {
+      const answers = getAnswers();
+      document.querySelectorAll(".question").forEach((el, i) => el.classList.toggle("missing", answers[i] === null));
+      if (answers.some(value => value === null)) {
+        errorNote.classList.add("visible");
+        document.querySelector(".question.missing").scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      errorNote.classList.remove("visible");
+      const scores = giftMap.map(([name, items]) => ({ name, score: items.reduce((sum, item) => sum + answers[item - 1], 0) }));
+      renderResults(scores);
+      saveState();
+    }
+
+    function renderResults(scores) {
+      const ranked = [...scores].sort((a, b) => b.score - a.score);
+      document.getElementById("topGifts").innerHTML = ranked.slice(0, 3).map((gift, i) => `<article class="gift-card"><div class="gift-rank">${["Strongest score", "Second-highest", "Third-highest"][i]}</div><div class="gift-name">${gift.name}</div><div class="gift-score">${gift.score} out of 25</div></article>`).join("");
+      document.getElementById("profile").innerHTML = `<div class="profile-head"><span>Gift</span><span class="ticks"><span>0</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span></span><span>Total</span></div>${scores.map(gift => `<div class="bar-row"><div class="bar-label">${gift.name}</div><div class="bar-track"><div class="bar" style="width:${gift.score / 25 * 100}%" role="img" aria-label="${gift.name}: ${gift.score} out of 25"></div></div><div class="bar-score">${gift.score}</div></div>`).join("")}`;
+      const results = document.getElementById("results");
+      results.hidden = false;
+      results.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    renderQuestions();
+    restoreState();
+    updateProgress();
+
+    form.addEventListener("change", event => {
+      event.target.closest(".question")?.classList.remove("missing");
+      updateProgress();
+      saveState();
+    });
+    document.getElementById("calculateBtn").addEventListener("click", calculate);
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+    document.getElementById("editBtn").addEventListener("click", () => form.scrollIntoView({ behavior: "smooth" }));
+    document.querySelectorAll("textarea").forEach(area => area.addEventListener("input", saveState));
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("Clear all survey answers and reflection notes?")) return;
+      localStorage.removeItem(storageKey);
+      form.reset();
+      document.querySelectorAll(".question").forEach(el => el.classList.remove("missing"));
+      document.querySelectorAll("textarea").forEach(area => area.value = "");
+      document.getElementById("results").hidden = true;
+      errorNote.classList.remove("visible");
+      updateProgress();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  </script>
+</body>
+</html>
